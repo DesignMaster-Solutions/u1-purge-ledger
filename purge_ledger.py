@@ -23,7 +23,8 @@ def analyze(lines):
     for ln in lines:
         m = HDR_RE.match(ln)
         if m and m.group(1) in ("filament_diameter", "filament_density", "flush_volumes_matrix", "flush_multiplier",
-                                "wipe_tower_no_sparse_layers", "purge_in_prime_tower", "prime_volume"):
+                                "wipe_tower_no_sparse_layers", "purge_in_prime_tower", "prime_volume",
+                                "filament_minimal_purge_on_wipe_tower"):
             hdr[m.group(1)] = m.group(2).strip()
     trailer = next((ln for ln in lines if ln.startswith("; total filament used [g] = ")), None)
     slicer_total_g = float(trailer.split("=")[1]) if trailer else None
@@ -39,6 +40,15 @@ def analyze(lines):
     # purge_in_prime_tower = 1; otherwise the tower only primes the incoming head (prime_volume, mm3).
     purge_matrix = hdr.get("purge_in_prime_tower", "0") == "1"
     prime_volume = float(hdr.get("prime_volume", "0") or 0)
+    # Snapmaker Orca primes the larger of prime_volume and the incoming filament's
+    # filament_minimal_purge_on_wipe_tower (15 mm3 in the U1 profiles). A lower prime
+    # volume does not shrink the tower until that filament value is lowered.
+    min_purge = [float(v) for v in hdr.get("filament_minimal_purge_on_wipe_tower", "0").split(",") if v.strip()]
+
+    def floor_for(tool):
+        if not min_purge: return 0.0
+        if len(min_purge) == 1 or tool is None: return min_purge[0]
+        return min_purge[min(int(tool), len(min_purge) - 1)]
 
     # wipe_tower_no_sparse_layers = 1 drops the tower only on layers with no tool change, so the tower
     # filament outside a change block is split by layer: sparse layers vs walls on a layer that has a change.
@@ -109,8 +119,9 @@ def analyze(lines):
     for c in changes:
         a, b = c["from"], c["to"]
         if b is None: continue  # end-of-print block has no incoming tool
-        if purge_matrix and matrix and a is not None and a != b and max(a, b) < n_tools: cfg = matrix[a * n_tools + b] * mult + prime_volume
-        else: cfg = prime_volume
+        asked = max(prime_volume, floor_for(b))
+        if purge_matrix and matrix and a is not None and a != b and max(a, b) < n_tools: cfg = matrix[a * n_tools + b] * mult + asked
+        else: cfg = asked
         rows.append({"z": round(c["z"], 2), "from": a, "to": b, "tower_mm3": round(mm3(c["mm"]), 1),
                      "tower_g": round(grams(c["mm"], b), 2), "configured_mm3": cfg})
     pairs = {}  # a 453-change print needs the answer per colour pair, not 453 rows
@@ -126,6 +137,7 @@ def analyze(lines):
         "tool_changes": len(rows), "changes": rows,
         "by_pair": sorted(pairs.values(), key=lambda p: -p["tower_mm3"]),
         "purge_matrix_in_tower": purge_matrix, "prime_volume_mm3": prime_volume,
+        "minimal_purge_floor_mm3": max((floor_for(c["to"]) for c in rows), default=0.0),
         "sparse_layers_mm3": round(mm3(grid_mm), 1), "sparse_layers_g": round(grams(grid_mm, 0), 2),
         "sparse_layers": sum(1 for zz in tower_layers if zz not in change_layers),
         "change_layer_walls_mm3": round(mm3(walls_mm), 1), "change_layer_walls_g": round(grams(walls_mm, 0), 2),
@@ -166,6 +178,10 @@ def report(r):
     if r["tower_footprint_mm"]:
         x0, y0, x1, y1 = r["tower_footprint_mm"]
         out.append(f"tower footprint: X {x0}..{x1}  Y {y0}..{y1}  ({x1 - x0:.0f} x {y1 - y0:.0f} mm)")
+    floor = r.get("minimal_purge_floor_mm3") or 0
+    if floor > r["prime_volume_mm3"]:
+        out.append(f"prime volume {r['prime_volume_mm3']:.0f} mm3 is below the filament minimal purge "
+                   f"({floor:.0f} mm3) on the incoming tool: the tower will not shrink until that filament value is lowered")
     return "\n".join(out)
 
 

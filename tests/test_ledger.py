@@ -120,3 +120,23 @@ rr = analyze(["M83", "T0", ";Z:0.2", "G1 X10 Y10 E5.0"] + blk * 10)
 assert rr["by_pair"][0]["count"] == 10 and rr["changes"][0]["tower_g"] == 0.0, rr["by_pair"]
 assert rr["by_pair"][0]["tower_g"] == round(14.0 * AREA * 1.24 / 1000, 2) == 0.04, rr["by_pair"]
 print("ok pair grams")
+
+# Snapmaker Orca will not prime less than the incoming filament's minimal purge (15 mm3 on the U1
+# profiles). Prime volume 8 with that floor still extrudes 15; the column has to say 15, not 8.
+# Measured by kamalmostafa on a four-colour Benchy (forum 40721/49, OrcaSlicer #1253).
+def splice(lines, old, new):
+    out = []
+    for l in lines:
+        out.extend(new if l == old else [l])
+    return out
+Gf = splice(G, "; prime_volume = 45", ["; prime_volume = 8", "; filament_minimal_purge_on_wipe_tower = 15,15,15,15"])
+rf = analyze(Gf)
+assert rf["changes"][0]["configured_mm3"] == 15, rf["changes"][0]
+assert "will not shrink" in report(rf), report(rf)
+Gh = splice(G, "; prime_volume = 45", ["; prime_volume = 45", "; filament_minimal_purge_on_wipe_tower = 15,15,15,15"])
+assert analyze(Gh)["changes"][0]["configured_mm3"] == 45, analyze(Gh)
+assert "will not shrink" not in report(analyze(Gh)), report(analyze(Gh))
+Gm = splice(G, "; purge_in_prime_tower = 0", ["; purge_in_prime_tower = 1"])
+Gm = splice(Gm, "; prime_volume = 45", ["; prime_volume = 8", "; filament_minimal_purge_on_wipe_tower = 15"])
+assert analyze(Gm)["changes"][0]["configured_mm3"] == 115, analyze(Gm)["changes"][0]  # flush 100 + floored prime 15
+print("ok minimal purge floor")

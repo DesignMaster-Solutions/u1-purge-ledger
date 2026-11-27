@@ -52,7 +52,7 @@
   </div>
 
   <h2>Read the table</h2>
-  <p class="muted">On the U1 each toolhead has its own nozzle, so the tower only primes the incoming head: every change costs about the <code>prime_volume</code> of the profile (45 mm3 by default), not the flush matrix. The <em>sparse layers</em> line is the tower printed on layers with no change; <code>wipe_tower_no_sparse_layers = 1</code> in Snapmaker Orca removes it, and the ledger tells you from one file whether that setting will buy anything. The total is checked against the slicer's own <code>total filament used [g]</code> trailer.</p>
+  <p class="muted">On the U1 each toolhead has its own nozzle, so the tower only primes the incoming head: every change costs about the <code>prime_volume</code> of the profile (45 mm3 by default), not the flush matrix. If that prime is set below the filament's minimal purge (15 mm3 in the U1 profiles), the report says the tower will not shrink until that filament value is lowered. The <em>sparse layers</em> line is the tower printed on layers with no change; <code>wipe_tower_no_sparse_layers = 1</code> in Snapmaker Orca removes it, and the ledger tells you from one file whether that setting will buy anything. The total is checked against the slicer's own <code>total filament used [g]</code> trailer.</p>
 
   <footer>GPL-3.0. Source, CLI and evidence: <a href="https://github.com/DesignMaster-Solutions/u1-purge-ledger">github.com/DesignMaster-Solutions/u1-purge-ledger</a>. Forum topic: <a href="https://forum.snapmaker.com/t/44126">44126</a>.</footer>
 </main>

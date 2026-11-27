@@ -17,7 +17,9 @@ between those markers, converts them with the filament diameter and density writ
 reports:
 
 - per tool change: layer height, pair (`T2>T1`), filament extruded in the tower (mm3 and g) and what the slicer
-  was asked for (`prime_volume`; plus the `flush_volumes_matrix` entry when `purge_in_prime_tower = 1`);
+  was asked for (the larger of `prime_volume` and the incoming filament's `filament_minimal_purge_on_wipe_tower`,
+  which is 15 mm3 in the U1 profiles; plus the `flush_volumes_matrix` entry when `purge_in_prime_tower = 1`).
+  When the filament floor is higher, the report says the tower will not shrink until that value is lowered;
 - the tower upkeep on layers with no change (the *sparse layers*), which `wipe_tower_no_sparse_layers = 1`
   removes;
 - the share of the whole print that goes to the tower and the tower footprint on the plate.

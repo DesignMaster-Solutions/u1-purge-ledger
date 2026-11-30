@@ -139,4 +139,8 @@ assert "will not shrink" not in report(analyze(Gh)), report(analyze(Gh))
 Gm = splice(G, "; purge_in_prime_tower = 0", ["; purge_in_prime_tower = 1"])
 Gm = splice(Gm, "; prime_volume = 45", ["; prime_volume = 8", "; filament_minimal_purge_on_wipe_tower = 15"])
 assert analyze(Gm)["changes"][0]["configured_mm3"] == 115, analyze(Gm)["changes"][0]  # flush 100 + floored prime 15
+Gi = splice(Gf, "; prime_volume = 8", ["; prime_volume = 8", "; prime_tower_ignore_filament_minimal_purge = 1"])
+ri = analyze(Gi)  # Snapmaker/OrcaSlicer#1254: the checkbox drops the filament floor
+assert ri["changes"][0]["configured_mm3"] == 8, ri["changes"][0]
+assert "will not shrink" not in report(ri), report(ri)
 print("ok minimal purge floor")

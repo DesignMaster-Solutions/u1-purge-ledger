@@ -24,7 +24,7 @@ def analyze(lines):
         m = HDR_RE.match(ln)
         if m and m.group(1) in ("filament_diameter", "filament_density", "flush_volumes_matrix", "flush_multiplier",
                                 "wipe_tower_no_sparse_layers", "purge_in_prime_tower", "prime_volume",
-                                "filament_minimal_purge_on_wipe_tower"):
+                                "filament_minimal_purge_on_wipe_tower", "prime_tower_ignore_filament_minimal_purge"):
             hdr[m.group(1)] = m.group(2).strip()
     trailer = next((ln for ln in lines if ln.startswith("; total filament used [g] = ")), None)
     slicer_total_g = float(trailer.split("=")[1]) if trailer else None
@@ -44,6 +44,8 @@ def analyze(lines):
     # filament_minimal_purge_on_wipe_tower (15 mm3 in the U1 profiles). A lower prime
     # volume does not shrink the tower until that filament value is lowered.
     min_purge = [float(v) for v in hdr.get("filament_minimal_purge_on_wipe_tower", "0").split(",") if v.strip()]
+    # Snapmaker/OrcaSlicer#1254 adds a checkbox that primes prime_volume alone, ignoring that floor.
+    if hdr.get("prime_tower_ignore_filament_minimal_purge", "0") == "1": min_purge = []
 
     def floor_for(tool):
         if not min_purge: return 0.0

@@ -57,6 +57,12 @@ assert abs(r["object_total_g"] - round((5 + 7 + 8) * AREA * 1.24 / 1000, 2)) < 0
 assert r["tower_footprint_mm"] == [20.0, 130.0, 40.0, 150.0], r
 r2 = analyze([l.replace("purge_in_prime_tower = 0", "purge_in_prime_tower = 1") for l in G])
 assert r2["changes"][0]["configured_mm3"] == 145, r2  # matrix[0][1] + prime volume
+# Snapmaker/OrcaSlicer#1214: what the incoming head prints on the part before the next change (E8.0 here)
+assert abs(c["printed_mm3"] - round(8.0 * AREA, 1)) < 0.11, c
+from purge_ledger import report
+assert "more in the tower than they print" not in report(r), report(r)  # 8 mm on the part > 4 mm in the tower
+r3 = analyze([l.replace("G1 X10 Y10 E8.0", "G1 X10 Y10 E0.3") for l in G])  # a sliver of support interface
+assert "more in the tower than they print on the part before the next change: 1 of 1" in report(r3), report(r3)
 from without_sparse_layers import without_sparse_layers
 r3 = analyze(without_sparse_layers(G))
 assert r3["sparse_layers_mm3"] == 0 and r3["tool_changes"] == 1, r3  # only the no-change layer's tower is dropped

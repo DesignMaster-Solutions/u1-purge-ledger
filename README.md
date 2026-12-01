@@ -93,6 +93,21 @@ layer to drop: the two files differ only in where the `M73` progress lines sit. 
 first file alone (`sparse layers (0 tower layers with no change)`), which is the point: it tells you whether the
 setting will buy anything on your model before you slice twice. On the fidget above it buys 1.0 g and 124 s.
 
+## Changes that cost more than they print
+
+Each row in `--json` now carries `printed_mm3`: the filament the incoming head puts on the part before the next
+tool change. When that is less than what the change put in the tower, the report lists it:
+
+```
+changes that put more in the tower than they print on the part before the next change: 1 of 1
+  z 0.4 T0>T1: tower 9.6 mm3, part 0.7 mm3
+```
+
+This is the case in Snapmaker/OrcaSlicer#1214: a head primed on the tower (about 43 mm of filament) to print
+0.48 mm of support interface. The two real files in `docs/evidence` have none (the smallest is the coaster at
+z 6.05, 47.9 mm3 in the tower against 79.2 mm3 on the part), so the line stays out of their reports. The
+ledger does not say how to avoid the change; it shows which ones to look at in the preview.
+
 ## Checks
 
 `python3 tests/test_ledger.py` runs a synthetic file with one change where every number is known by hand

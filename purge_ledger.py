@@ -69,7 +69,7 @@ def analyze(lines):
     # has its own filament, and the toolchange retraction (10 mm) is paid back by the SAME head next time.
     retracted = {}
     in_tower = in_change = False
-    cur = None
+    cur = last = None  # last: the change whose incoming head is printing the object now
     changes, grid_mm, walls_mm, object_mm, z = [], 0.0, 0.0, 0.0, 0.0
     bbox = [math.inf, math.inf, -math.inf, -math.inf]
     for ln in lines:
@@ -78,7 +78,7 @@ def analyze(lines):
             if "WIPE_TOWER_START" in s: in_tower = True
             elif "WIPE_TOWER_END" in s: in_tower = False
             elif "CP TOOLCHANGE START" in s: in_change = True; cur = {"from": tool, "to": None, "z": z, "mm": 0.0}
-            elif "CP TOOLCHANGE END" in s and cur: in_change = False; changes.append(cur); cur = None
+            elif "CP TOOLCHANGE END" in s and cur: in_change = False; changes.append(cur); last = cur; cur = None
             elif s.startswith(";Z:"): z = float(s[3:])
             continue
         code = s.split(";")[0].strip()
@@ -114,6 +114,7 @@ def analyze(lines):
             else: grid_mm += de  # sparse layer: perimeter + empty grid, no change on this layer
         else:
             object_mm += de
+            if last: last["printed"] = last.get("printed", 0.0) + de
 
     def mm3(mm): return mm * area
     def grams(mm, t): return mm3(mm) * dens[min(t or 0, len(dens) - 1)] / 1000.0
@@ -125,7 +126,8 @@ def analyze(lines):
         if purge_matrix and matrix and a is not None and a != b and max(a, b) < n_tools: cfg = matrix[a * n_tools + b] * mult + asked
         else: cfg = asked
         rows.append({"z": round(c["z"], 2), "from": a, "to": b, "tower_mm3": round(mm3(c["mm"]), 1),
-                     "tower_g": round(grams(c["mm"], b), 2), "configured_mm3": cfg})
+                     "tower_g": round(grams(c["mm"], b), 2), "configured_mm3": cfg,
+                     "printed_mm3": round(mm3(c.get("printed", 0.0)), 1)})  # object filament until the next change
     pairs = {}  # a 453-change print needs the answer per colour pair, not 453 rows
     for c in changes:
         if c["to"] is None: continue
@@ -180,6 +182,11 @@ def report(r):
     if r["tower_footprint_mm"]:
         x0, y0, x1, y1 = r["tower_footprint_mm"]
         out.append(f"tower footprint: X {x0}..{x1}  Y {y0}..{y1}  ({x1 - x0:.0f} x {y1 - y0:.0f} mm)")
+    # Snapmaker/OrcaSlicer#1214: a head primed in the tower only to print a sliver of the part.
+    thin = sorted((c for c in r["changes"] if c["printed_mm3"] < c["tower_mm3"]), key=lambda c: c["printed_mm3"])
+    if thin:
+        out.append(f"changes that put more in the tower than they print on the part before the next change: {len(thin)} of {r['tool_changes']}")
+        out += ["  z %s T%s>T%s: tower %s mm3, part %s mm3" % (c["z"], c["from"], c["to"], c["tower_mm3"], c["printed_mm3"]) for c in thin[:5]]
     floor = r.get("minimal_purge_floor_mm3") or 0
     if floor > r["prime_volume_mm3"]:
         out.append(f"prime volume {r['prime_volume_mm3']:.0f} mm3 is below the filament minimal purge "

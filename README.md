@@ -59,6 +59,22 @@ Two things the slicer's own summary does not show:
    `wipe_tower_no_sparse_layers = 1` drops exactly that, at the price of a tower that is not flat on top; the
    0.18 g of tower walls on the layers that do change stay.
 
+**The opposite case, from a file a U1 owner printed.** @Mr.Borispol's own G-code of the 4-colour Bunny
+(`Bunny (1)_PLA_22h38m.gcode`, Snapmaker Orca 2.4.1, 31 Oct 2026, posted in forum topic 43745/12) gives:
+
+```
+tool changes: 186   tower: 20.52 g of 417.27 g (4.9% of the filament goes to the tower)  [slicer trailer: 417.27 g]
+tower walls on the 180 layers with a change: 3859.1 mm3 = 5.09 g
+sparse layers (35 tower layers with no change): 1075.9 mm3 = 1.42 g  [wipe_tower_no_sparse_layers = 0]
+  0 of them before the first change (0.0 g, tower built before a second colour is used), 35 between changes
+changes that put more in the tower than they print on the part before the next change: 5 of 186
+```
+
+Here every sparse layer sits between two changes, so `wipe_tower_no_sparse_layers = 1` would not trim the bottom
+of the tower: it would leave gaps inside it, and the head has to come back down to the lower tower top at the
+next change. The split tells you which of the two kinds of saving a file offers before you change the setting.
+Full output: `docs/evidence/bunny-owner-orca-2.4.1-ledger.txt`.
+
 The ledger's total is checked against the slicer's own trailer (`; total filament used [g]`), printed on the first
 line: 23.94 g against 23.94 g here. Until 2026-11-08 the ledger counted the refill after every retraction as
 extrusion, which put the tower at 3.04 g of 29.69 g and each change at about 79 mm3; the per-head retraction

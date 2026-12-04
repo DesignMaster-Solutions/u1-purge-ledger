@@ -71,6 +71,9 @@ def analyze(lines):
     in_tower = in_change = False
     cur = last = None  # last: the change whose incoming head is printing the object now
     changes, grid_mm, walls_mm, object_mm, z = [], 0.0, 0.0, 0.0, 0.0
+    # Sparse layers below the first change are a tower built before any colour needs it; the ones between
+    # changes keep the tower level. Split so the report says which of the two the upkeep is.
+    lead_mm, min_change = 0.0, min(change_layers, default=math.inf)
     bbox = [math.inf, math.inf, -math.inf, -math.inf]
     for ln in lines:
         s = ln.strip()
@@ -111,7 +114,9 @@ def analyze(lines):
                 bbox[i] = min(bbox[i], v); bbox[i + 2] = max(bbox[i + 2], v)
             if in_change and cur: cur["mm"] += de
             elif z in change_layers: walls_mm += de  # tower walls on a layer that has a change
-            else: grid_mm += de  # sparse layer: perimeter + empty grid, no change on this layer
+            else:  # sparse layer: perimeter + empty grid, no change on this layer
+                grid_mm += de
+                if change_layers and z < min_change: lead_mm += de
         else:
             object_mm += de
             if last: last["printed"] = last.get("printed", 0.0) + de
@@ -144,6 +149,8 @@ def analyze(lines):
         "minimal_purge_floor_mm3": max((floor_for(c["to"]) for c in rows), default=0.0),
         "sparse_layers_mm3": round(mm3(grid_mm), 1), "sparse_layers_g": round(grams(grid_mm, 0), 2),
         "sparse_layers": sum(1 for zz in tower_layers if zz not in change_layers),
+        "sparse_before_first_change_layers": sum(1 for zz in tower_layers if zz < min_change),
+        "sparse_before_first_change_mm3": round(mm3(lead_mm), 1), "sparse_before_first_change_g": round(grams(lead_mm, 0), 2),
         "change_layer_walls_mm3": round(mm3(walls_mm), 1), "change_layer_walls_g": round(grams(walls_mm, 0), 2),
         "tower_total_g": round(grams(tower_mm, 0), 2), "object_total_g": round(grams(object_mm, 0), 2),
         "tower_share_pct": round(100 * tower_mm / (tower_mm + object_mm), 1) if tower_mm + object_mm else 0.0,
@@ -179,6 +186,10 @@ def report(r):
     out.append(f"tower walls on the {len(set(c['z'] for c in r['changes']))} layers with a change: {r['change_layer_walls_mm3']} mm3 = {r['change_layer_walls_g']} g")
     out.append(f"sparse layers ({r['sparse_layers']} tower layers with no change): {r['sparse_layers_mm3']} mm3 = {r['sparse_layers_g']} g"
                f"  [wipe_tower_no_sparse_layers = {r['no_sparse_layers_setting']}]")
+    if r['sparse_layers']:
+        out.append(f"  {r['sparse_before_first_change_layers']} of them before the first change "
+                   f"({r['sparse_before_first_change_g']} g, tower built before a second colour is used), "
+                   f"{r['sparse_layers'] - r['sparse_before_first_change_layers']} between changes")
     if r["tower_footprint_mm"]:
         x0, y0, x1, y1 = r["tower_footprint_mm"]
         out.append(f"tower footprint: X {x0}..{x1}  Y {y0}..{y1}  ({x1 - x0:.0f} x {y1 - y0:.0f} mm)")

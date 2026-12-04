@@ -43,6 +43,7 @@ by pair, heaviest first:
   T1>T2 x9 = 431.4 mm3 = 0.54 g
 tower walls on the 18 layers with a change: 144.4 mm3 = 0.18 g
 sparse layers (20 tower layers with no change): 794.8 mm3 = 1.0 g  [wipe_tower_no_sparse_layers = 0]
+  20 of them before the first change (1.0 g, tower built before a second colour is used), 0 between changes
 tower footprint: X 8.1..45.9  Y 130.1..167.3  (38 x 37 mm)
 ```
 
@@ -181,6 +182,6 @@ one print you were going to make anyway.
 
 ## Status
 
-Phase 2 project for the Snapmaker Innovation Fund, submitted as [forum topic 44126](https://forum.snapmaker.com/t/44126) on 2026-11-08; updates go in one comment there. Next: a per-layer view of where the tower could be shorter.
+Phase 2 project for the Snapmaker Innovation Fund, submitted as [forum topic 44126](https://forum.snapmaker.com/t/44126) on 2026-11-08; updates go in one comment there. Since 4 Dec 2026 the report splits the sparse layers into the ones before the first change (a tower built before a second colour is used) and the ones between changes.
 
 Unofficial, not affiliated with Snapmaker. GPL-3.0, same as the firmware it reads for.

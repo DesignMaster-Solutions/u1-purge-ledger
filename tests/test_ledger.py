@@ -52,6 +52,9 @@ assert (c["from"], c["to"], c["z"]) == (0, 1, 0.4), c
 assert abs(c["tower_mm3"] - 4.0 * AREA) < 0.06, c  # report rounds to 0.1 mm3
 assert c["configured_mm3"] == 45, c  # purge_in_prime_tower = 0: only the prime volume applies
 assert abs(r["sparse_layers_mm3"] - round(3.0 * AREA, 1)) < 0.11, r  # perimeter + empty grid on the no-change layer
+assert (r["sparse_before_first_change_layers"], r["sparse_before_first_change_mm3"]) == (1, r["sparse_layers_mm3"]), r  # the 0.2 layer comes before the 0.4 change
+rb = analyze([l.replace(";Z:0.2", ";Z:0.6") for l in G])  # same no-change layer, now above the change
+assert (rb["sparse_layers"], rb["sparse_before_first_change_layers"], rb["sparse_before_first_change_mm3"]) == (1, 0, 0), rb
 assert abs(r["change_layer_walls_mm3"] - round(1.5 * AREA, 1)) < 0.11, r  # tower walls after a change stay with the change layer
 assert abs(r["object_total_g"] - round((5 + 7 + 8) * AREA * 1.24 / 1000, 2)) < 0.011, r  # E9.0 sits in the tower; the E-0.5/E0.5 pair is a retraction paid back, not filament
 assert r["tower_footprint_mm"] == [20.0, 130.0, 40.0, 150.0], r
@@ -84,6 +87,8 @@ for k in (k0, k1):  # the ledger's total is the slicer's own trailer
 saved = k0["tower_total_g"] - k1["tower_total_g"]
 assert abs(saved - (k0["slicer_total_g"] - k1["slicer_total_g"])) < 0.02, (saved, k0["slicer_total_g"], k1["slicer_total_g"])  # the whole difference is the tower
 assert k1["sparse_layers_g"] == 0 and k0["sparse_layers_g"] > saved, (k0["sparse_layers_g"], saved)  # the key drops 1.1 g of upkeep and spends ~0.13 g more on the change layers' walls
+assert (k0["sparse_before_first_change_layers"], k0["sparse_before_first_change_g"]) == (25, k0["sparse_layers_g"]), k0  # all 25 are before the logo starts
+assert "25 of them before the first change" in report(k0), report(k0)
 print("ok real coaster", k0["sparse_layers_g"], "g of sparse layers ->", round(saved, 2), "g saved")
 
 # Files a U1 owner really drops in: OrcaSlicer 2.5.0-rc writes one flush multiplier per extruder and a matrix sized

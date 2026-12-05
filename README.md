@@ -182,6 +182,15 @@ is the number to look at before deciding to flip the key. The totals match the s
 cut is also 125 s of motion (16%), and the one scar the Dry Run reports (the final tool change at Z6.05, the Orca
 2.4.1 regression) is in both files: the setting does not touch the layers that change.
 
+On the `= 1` file the tower's first line is not on the first layer. The part starts at Z0.25 and the first
+`WIPE_TOWER_START` is at Z5.25, the logo. The same gap is in a 38 mm block sliced with Snapmaker Orca 2.4.2
+and the key on ([u1-dryrun examples](https://github.com/DesignMaster-Solutions/u1-dryrun/blob/main/examples/no-sparse-layers-orca-2.4.2.gcode.gz)):
+the part starts at Z0.25 and the tower starts at Z38.05. The report says `first tower layer is not in this file`
+in both. A file that still prints the tower on layer 1 does not get that line, including the coaster with the
+key at 0. This is the case bead86 described on [forum 44515](https://forum.snapmaker.com/t/44515). The open
+pull request [Snapmaker/OrcaSlicer#1324](https://github.com/Snapmaker/OrcaSlicer/pull/1324) is the proposed
+slicer fix. I have not recompiled it for this note, and nothing here was printed on a U1.
+
 ## Check it against your U1
 
 The ledger is checked against the slicer's own `total filament used [g]` trailer on every run, not
@@ -198,6 +207,6 @@ one print you were going to make anyway.
 
 ## Status
 
-Phase 2 project for the Snapmaker Innovation Fund, submitted as [forum topic 44126](https://forum.snapmaker.com/t/44126) on 2026-11-08; updates go in one comment there. Since 4 Dec 2026 the report splits the sparse layers into the ones before the first change (a tower built before a second colour is used) and the ones between changes.
+Phase 2 project for the Snapmaker Innovation Fund, submitted as [forum topic 44126](https://forum.snapmaker.com/t/44126) on 2026-11-08; updates go in one comment there. Since 5 Dec 2026 the report says when `wipe_tower_no_sparse_layers = 1` left the tower's first layer out of the file (part at Z0.25, tower at Z5.25 on the coaster and at Z38.05 on the 38 mm block).
 
 Unofficial, not affiliated with Snapmaker. GPL-3.0, same as the firmware it reads for.

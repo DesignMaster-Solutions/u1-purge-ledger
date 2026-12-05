@@ -155,3 +155,14 @@ ri = analyze(Gi)  # Snapmaker/OrcaSlicer#1254: the checkbox drops the filament f
 assert ri["changes"][0]["configured_mm3"] == 8, ri["changes"][0]
 assert "will not shrink" not in report(ri), report(ri)
 print("ok minimal purge floor")
+
+# bead86, forum 44515: with No sparse layers on, the sliced file drops the tower's first
+# layer. The coaster at key = 1 starts the tower at the logo (Z5.25), not on
+# the first layer (Z0.25). Key = 0 still prints the tower on Z0.25.
+assert k0["first_tower_layer_missing"] is False, k0
+assert (k1["first_layer_z"], k1["first_tower_z"], k1["first_tower_layer_missing"]) == (0.25, 5.25, True), k1
+assert "first tower layer is not in this file" in report(k1) and "Z0.25" in report(k1) and "Z5.25" in report(k1), report(k1)
+assert "first tower layer is not in this file" not in report(k0), report(k0)
+# The setting alone is not the warning: a file that still has the tower on layer 1 stays quiet.
+assert analyze([l.replace("wipe_tower_no_sparse_layers = 0", "wipe_tower_no_sparse_layers = 1") for l in G])["first_tower_layer_missing"] is False
+print("ok missing first tower layer")

@@ -55,11 +55,21 @@ def analyze(lines):
     # wipe_tower_no_sparse_layers = 1 drops the tower only on layers with no tool change, so the tower
     # filament outside a change block is split by layer: sparse layers vs walls on a layer that has a change.
     change_layers, tower_layers, z = set(), set(), 0.0
+    first_layer_z = first_tower_z = None
     for ln in lines:
         s = ln.strip()
-        if s.startswith(";Z:"): z = float(s[3:])
+        if s.startswith(";Z:"):
+            z = float(s[3:])
+            if first_layer_z is None: first_layer_z = z
         elif "CP TOOLCHANGE START" in s: change_layers.add(z)
-        elif "WIPE_TOWER_START" in s: tower_layers.add(z)
+        elif "WIPE_TOWER_START" in s:
+            tower_layers.add(z)
+            if first_tower_z is None: first_tower_z = z
+    # Forum 44515: with wipe_tower_no_sparse_layers = 1 the sliced file can omit the
+    # tower's first layer, so the tower starts at the first colour change instead of
+    # on the bed, without first-layer speed and temperature.
+    first_tower_missing = (hdr.get("wipe_tower_no_sparse_layers") == "1" and first_layer_z is not None
+                           and first_tower_z is not None and first_tower_z > first_layer_z + 0.05)
 
     relative = True  # Snapmaker Orca emits M83; M82/G92 handled below
     last_e = 0.0
@@ -156,6 +166,9 @@ def analyze(lines):
         "tower_share_pct": round(100 * tower_mm / (tower_mm + object_mm), 1) if tower_mm + object_mm else 0.0,
         "tower_footprint_mm": None if bbox[0] is math.inf else [round(v, 1) for v in bbox],
         "no_sparse_layers_setting": hdr.get("wipe_tower_no_sparse_layers"),
+        "first_layer_z": None if first_layer_z is None else round(first_layer_z, 2),
+        "first_tower_z": None if first_tower_z is None else round(first_tower_z, 2),
+        "first_tower_layer_missing": first_tower_missing,
         "slicer_total_g": slicer_total_g,
     }
 
@@ -186,6 +199,10 @@ def report(r):
     out.append(f"tower walls on the {len(set(c['z'] for c in r['changes']))} layers with a change: {r['change_layer_walls_mm3']} mm3 = {r['change_layer_walls_g']} g")
     out.append(f"sparse layers ({r['sparse_layers']} tower layers with no change): {r['sparse_layers_mm3']} mm3 = {r['sparse_layers_g']} g"
                f"  [wipe_tower_no_sparse_layers = {r['no_sparse_layers_setting']}]")
+    if r.get("first_tower_layer_missing"):
+        out.append(f"first tower layer is not in this file: the part starts at Z{r['first_layer_z']:.2f} "
+                   f"and the tower starts at Z{r['first_tower_z']:.2f} "
+                   f"(wipe_tower_no_sparse_layers = 1). The tower is not printed with first-layer speed and temperature.")
     if r['sparse_layers']:
         out.append(f"  {r['sparse_before_first_change_layers']} of them before the first change "
                    f"({r['sparse_before_first_change_g']} g, tower built before a second colour is used), "

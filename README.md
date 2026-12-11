@@ -207,7 +207,7 @@ one print you were going to make anyway.
 
 ## A post-processor that inflates the part does not move the tower column
 
-hanwg666 published three slices of the same two-head arc-fit plate in [u1skew `bench/twohead` at `375ddd7`](https://github.com/vigohan95/u1skew/tree/375ddd7/bench/twohead) (forum 44673, the run he reported on 11 Dec 2026). The file header has `filament_density: 0,0`, and the slicer trailer is `total filament used [g] = 0.00`, so the ledger's grams stay 0. What it does report, in mm3:
+hanwg666's 0.3.0 post-processor, on a two-head arc-fit plate he published, inflates what the part extrudes and leaves the prime tower the same size, so the tower's share of that file understates the tower. The three slices are in [u1skew `bench/twohead` at `375ddd7`](https://github.com/vigohan95/u1skew/tree/375ddd7/bench/twohead) (forum 44673, the run he reported on 11 Dec 2026). The file header has `filament_density: 0,0`, and the slicer trailer is `total filament used [g] = 0.00`, so the ledger's grams stay 0. What it does report, in mm3:
 
 | file | tower mm3 | part mm3 | tower share |
 |---|---:|---:|---:|

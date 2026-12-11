@@ -162,6 +162,7 @@ def analyze(lines):
         "sparse_before_first_change_layers": sum(1 for zz in tower_layers if zz < min_change),
         "sparse_before_first_change_mm3": round(mm3(lead_mm), 1), "sparse_before_first_change_g": round(grams(lead_mm, 0), 2),
         "change_layer_walls_mm3": round(mm3(walls_mm), 1), "change_layer_walls_g": round(grams(walls_mm, 0), 2),
+        "tower_mm3": round(mm3(tower_mm), 1), "object_mm3": round(mm3(object_mm), 1),
         "tower_total_g": round(grams(tower_mm, 0), 2), "object_total_g": round(grams(object_mm, 0), 2),
         "tower_share_pct": round(100 * tower_mm / (tower_mm + object_mm), 1) if tower_mm + object_mm else 0.0,
         "tower_footprint_mm": None if bbox[0] is math.inf else [round(v, 1) for v in bbox],

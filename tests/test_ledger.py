@@ -166,3 +166,14 @@ assert "first tower layer is not in this file" not in report(k0), report(k0)
 # The setting alone is not the warning: a file that still has the tower on layer 1 stays quiet.
 assert analyze([l.replace("wipe_tower_no_sparse_layers = 0", "wipe_tower_no_sparse_layers = 1") for l in G])["first_tower_layer_missing"] is False
 print("ok missing first tower layer")
+
+# hanwg666's u1skew 0.3.0 file (bench/twohead, 375ddd7) inflates extrusion on the
+# part and leaves the prime tower alone. The tower volume must not move when
+# later object moves add E; the share of the print does, so it is not comparable
+# across that kind of post-processor.
+base_arc = analyze(G)
+inflated = analyze(G + [";Z:0.8", "G1 X10 Y10 E40.0"])
+assert inflated["tower_mm3"] == base_arc["tower_mm3"], (inflated["tower_mm3"], base_arc["tower_mm3"])
+assert inflated["object_mm3"] > base_arc["object_mm3"]
+assert inflated["tower_share_pct"] < base_arc["tower_share_pct"]
+print("ok tower volume ignores extrusion outside the tower")

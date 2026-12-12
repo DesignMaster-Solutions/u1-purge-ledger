@@ -211,14 +211,14 @@ hanwg666's 0.3.0 post-processor, on a two-head arc-fit plate he published, infla
 
 | file | tower mm3 | part mm3 | tower share |
 |---|---:|---:|---:|
-| `arcfit.gcode` | 1483.8 | 2339.4 | 38.8% |
+| `arcfit.gcode` | 1483.8 | 2689.3 | 35.6% |
 | `arcfit_fixed_0.3.0_DO_NOT_PRINT.gcode` | 1483.8 | 20292.1 | 6.8% |
 | `arcfit_fixed_0.3.1.gcode` | 1483.8 | 2689.3 | 35.6% |
 
-The tower is 1483.8 mm3 in all three (20 changes, walls 506.9 mm3). The 0.3.0 output, the one he says not to print, puts 20292.1 mm3 on the part instead of 2339.4. The share falls from 38.8% to 6.8% because the part grew, not because the tower shrank. The 0.3.1 part (2689.3 mm3) is not the original either. I did not re-run his dry-run filament totals, and I did not print these files. `tests/test_ledger.py` locks the same split on a synthetic file: extra E after the tower changes the share and leaves `tower_mm3` where it was.
+The tower is 1483.8 mm3 in all three (20 changes, walls 506.9 mm3). The 0.3.0 output, the one he says not to print, puts 20292.1 mm3 on the part instead of 2689.3. The share falls from 35.6% to 6.8% because the part grew, not because the tower shrank. The 0.3.1 part is the same 2689.3 mm3 as the original. The first version of this table said 2339.4 mm3 for `arcfit.gcode` and called the 0.3.1 part different: that gap was the ledger, which read only G0/G1 and skipped the 571 G2/G3 arcs with E in that file (349.9 mm3). hanwg666 found it (forum 44126/12); since 12 Dec 2026 arcs count. I did not re-run his dry-run filament totals, and I did not print these files. `tests/test_ledger.py` locks the same split on a synthetic file: extra E after the tower changes the share and leaves `tower_mm3` where it was.
 
 ## Status
 
-Phase 2 project for the Snapmaker Innovation Fund, submitted as [forum topic 44126](https://forum.snapmaker.com/t/44126) on 2026-11-08; updates go in one comment there. Since 5 Dec 2026 the report says when `wipe_tower_no_sparse_layers = 1` left the tower's first layer out of the file (part at Z0.25, tower at Z5.25 on the coaster and at Z38.05 on the 38 mm block). Since 11 Dec 2026 the README records the tower mm3 on the three arc-fit files above.
+Phase 2 project for the Snapmaker Innovation Fund, submitted as [forum topic 44126](https://forum.snapmaker.com/t/44126) on 2026-11-08; updates go in one comment there. Since 5 Dec 2026 the report says when `wipe_tower_no_sparse_layers = 1` left the tower's first layer out of the file (part at Z0.25, tower at Z5.25 on the coaster and at Z38.05 on the 38 mm block). Since 11 Dec 2026 the README records the tower mm3 on the three arc-fit files above. Since 12 Dec 2026 G2/G3 arcs with E count as extrusion.
 
 Unofficial, not affiliated with Snapmaker. GPL-3.0, same as the firmware it reads for.

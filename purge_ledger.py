@@ -105,7 +105,7 @@ def analyze(lines):
             tool = int(w[1:])
             if cur: cur["to"] = tool
             continue
-        if w not in ("G1", "G0"): continue
+        if w not in ("G1", "G0", "G2", "G3"): continue  # arc-fitted files extrude on G2/G3 too (hanwg666, forum 44126/12)
         m = E_RE.search(code)
         de = 0.0
         if m:

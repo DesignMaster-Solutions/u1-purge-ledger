@@ -177,3 +177,10 @@ assert inflated["tower_mm3"] == base_arc["tower_mm3"], (inflated["tower_mm3"], b
 assert inflated["object_mm3"] > base_arc["object_mm3"]
 assert inflated["tower_share_pct"] < base_arc["tower_share_pct"]
 print("ok tower volume ignores extrusion outside the tower")
+
+# hanwg666, forum 44126/12: arc-fitted files keep part of the extrusion in G2/G3. arcfit.gcode in
+# u1skew bench/twohead has 571 arcs with E (349.9 mm3) that a G0/G1-only ledger left out.
+arcs = analyze(G + [";Z:0.8", "G2 X12 Y12 I1 J0 E2.0", "G3 X10 Y10 I-1 J0 E1.0"])
+assert abs(arcs["object_mm3"] - base_arc["object_mm3"] - 3.0 * AREA) < 0.11, (arcs["object_mm3"], base_arc["object_mm3"])
+assert arcs["tower_mm3"] == base_arc["tower_mm3"], arcs
+print("ok arcs count as extrusion")

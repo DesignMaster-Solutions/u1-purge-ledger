@@ -184,3 +184,54 @@ arcs = analyze(G + [";Z:0.8", "G2 X12 Y12 I1 J0 E2.0", "G3 X10 Y10 I-1 J0 E1.0"]
 assert abs(arcs["object_mm3"] - base_arc["object_mm3"] - 3.0 * AREA) < 0.11, (arcs["object_mm3"], base_arc["object_mm3"])
 assert arcs["tower_mm3"] == base_arc["tower_mm3"], arcs
 print("ok arcs count as extrusion")
+
+# Stock Snapmaker Orca with enable_prime_tower = 0 writes T changes and no tower markers.
+# Until 19 Dec 2026 the ledger said "no colour change to charge" on those files.
+# Community preset u1-no-prime-tower (forum 45121) writes ; NO_TOWER_PURGE and extrudes
+# into the chute: 5 mm of purge, plus unretract that only pays back the previous retract.
+NT = """; filament_diameter: 1.75,1.75
+; filament_density: 1.24,1.24
+; enable_prime_tower = 0
+M83
+T0
+;LAYER_CHANGE
+;Z:0.2
+G1 X10 Y10 E5.0
+G1 E-10.0
+T1
+; NO_TOWER_PURGE T1 purge=5mm unretract=0mm
+G1 E5.0
+G1 E-0.5
+; NO_TOWER_PURGE_END
+G1 X12 Y12 E4.0
+G1 E-10.0
+T0
+; NO_TOWER_PURGE T0 purge=5mm unretract=10mm
+G1 E10.0
+G1 E5.0
+G1 E-10.0
+; NO_TOWER_PURGE_END
+G1 X10 Y10 E3.0
+; change_filament_gcode = ... ; NO_TOWER_PURGE_END ...
+""".splitlines()
+nt = analyze(NT)
+assert nt["tool_changes"] == 2, nt
+assert [(c["from"], c["to"]) for c in nt["changes"]] == [(0, 1), (1, 0)], nt["changes"]
+assert abs(nt["chute_mm3"] - 10.0 * AREA) < 0.11, nt  # 5 mm purge twice; the 10 mm unretract pays back T0's retract
+assert "no colour change to charge" not in report(nt), report(nt)
+assert "chute" in report(nt), report(nt)
+print("ok synthetic no-tower chute")
+
+nt0 = real("coaster-2.4.2-notower.gcode.gz")
+ntp = real("coaster-2.4.2-noprime.gcode.gz")
+tw = real("coaster-2.4.2-tower.gcode.gz")
+assert tw["tool_changes"] == 5, tw
+assert nt0["tool_changes"] == 5, nt0  # same coaster, tower off: 5 T changes after the first layer
+assert ntp["tool_changes"] == 5, ntp
+assert nt0["chute_mm3"] == 0, nt0  # stock no-tower writes no chute marker
+assert abs(ntp["chute_mm3"] - 25.0 * AREA) < 0.2, ntp  # 5 windows x 5 mm purge
+assert "no colour change to charge" not in report(nt0), report(nt0)
+assert "no colour change to charge" not in report(ntp), report(ntp)
+assert abs(nt0["object_total_g"] + nt0["chute_total_g"] - nt0["slicer_total_g"]) < 0.03, nt0
+assert abs(ntp["object_total_g"] + ntp["chute_total_g"] - ntp["slicer_total_g"]) < 0.03, ntp
+print("ok real coaster no-tower", nt0["tool_changes"], "chute", ntp["chute_total_g"], "g")

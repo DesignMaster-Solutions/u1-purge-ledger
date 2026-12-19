@@ -1,0 +1,11 @@
+tool changes: 5   chute: 0.0 g of 5.31 g  [slicer trailer: 5.32 g]
+no prime tower in this file: 5 colour changes; chute purge 0.0 g (stock Snapmaker Orca writes no ; NO_TOWER_PURGE marker, so the chute stays 0)
+     z  change  chute mm3      g  slicer prime mm3
+  5.25   T0>T1        0.0    0.0                 0
+  5.45   T1>T0        0.0    0.0                 0
+  5.65   T0>T1        0.0    0.0                 0
+  5.85   T1>T0        0.0    0.0                 0
+  6.05   T0>T1        0.0    0.0                 0
+by pair, heaviest first:
+  T0>T1 x3 = 0.0 mm3 = 0.0 g
+  T1>T0 x2 = 0.0 mm3 = 0.0 g

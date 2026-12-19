@@ -191,6 +191,22 @@ key at 0. This is the case bead86 described on [forum 44515](https://forum.snapm
 pull request [Snapmaker/OrcaSlicer#1324](https://github.com/Snapmaker/OrcaSlicer/pull/1324) is the proposed
 slicer fix. I have not recompiled it for this note, and nothing here was printed on a U1.
 
+## A file with the prime tower turned off
+
+Until 19 Dec 2026 a multicolour file with `enable_prime_tower = 0` made the ledger print `tool changes: 0` and `no colour change to charge`. Snapmaker Orca writes no `; WIPE_TOWER_START` and no `; CP TOOLCHANGE START` in that file, and the ledger only counted those markers.
+
+The same coaster as above, sliced three times in Snapmaker Orca 2.4.2 on Linux ([docs/evidence/coaster](docs/evidence/coaster)):
+
+| slice | tool changes | what the ledger charges | slicer trailer |
+|---|---:|---|---|
+| default U1 profiles, tower on | 5 | tower 1.44 g of 6.75 g | 6.76 g |
+| same profiles, `enable_prime_tower = 0` | 5 | chute 0.00 g of 5.31 g | 5.32 g |
+| tower off, plus the change G-code from [psyhatter/u1-no-prime-tower](https://github.com/psyhatter/u1-no-prime-tower) (forum 45121) | 5 | chute 0.07 g of 5.38 g | 5.40 g |
+
+The stock no-tower file still has the five T changes (z 5.25 to 6.05). It writes no `; NO_TOWER_PURGE` line, so the chute column stays 0. The community preset writes that marker and extrudes 5 mm of purge per change; the ledger counts 12.0 mm3 each, 60.1 mm3 = 0.07 g over the five changes. The 10 mm unretract in later windows pays back the previous retract of the same head and is not counted as new filament.
+
+I did not slice the Baby Dragon from that preset, and I did not print any of these files. The grams above are the coaster only. `tests/test_ledger.py` re-reads the three 2.4.2 files.
+
 ## Check it against your U1
 
 The ledger is checked against the slicer's own `total filament used [g]` trailer on every run, not
@@ -219,6 +235,6 @@ The tower is 1483.8 mm3 in all three (20 changes, walls 506.9 mm3). The 0.3.0 ou
 
 ## Status
 
-Phase 2 project for the Snapmaker Innovation Fund, submitted as [forum topic 44126](https://forum.snapmaker.com/t/44126) on 2026-11-08; updates go in one comment there. Since 5 Dec 2026 the report says when `wipe_tower_no_sparse_layers = 1` left the tower's first layer out of the file (part at Z0.25, tower at Z5.25 on the coaster and at Z38.05 on the 38 mm block). Since 11 Dec 2026 the README records the tower mm3 on the three arc-fit files above. Since 12 Dec 2026 G2/G3 arcs with E count as extrusion.
+Phase 2 project for the Snapmaker Innovation Fund, submitted as [forum topic 44126](https://forum.snapmaker.com/t/44126) on 2026-11-08; updates go in one comment there. Since 5 Dec 2026 the report says when `wipe_tower_no_sparse_layers = 1` left the tower's first layer out of the file (part at Z0.25, tower at Z5.25 on the coaster and at Z38.05 on the 38 mm block). Since 11 Dec 2026 the README records the tower mm3 on the three arc-fit files above. Since 12 Dec 2026 G2/G3 arcs with E count as extrusion. Since 19 Dec 2026 a file with the prime tower off still reports its colour changes, and a `; NO_TOWER_PURGE` window is charged as chute filament.
 
 Unofficial, not affiliated with Snapmaker. GPL-3.0, same as the firmware it reads for.

@@ -20,7 +20,7 @@
   button.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
   button:disabled { opacity: .5; cursor: wait; }
   .row { display: flex; gap: 12px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
-  #status { color: var(--muted); } #error { color: #f08c8c; }
+  #status { color: var(--muted); } #error, #warn { color: #f08c8c; } #warn:empty { display: none; }
   pre { background: #0e1013; border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow: auto; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
   code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
   summary { cursor: pointer; color: var(--muted); }
@@ -46,6 +46,7 @@
 
   <div id="out" hidden>
     <h2>Ledger</h2>
+    <p id="warn" role="alert"></p>
     <pre id="table"></pre>
     <div class="row" style="margin-top:8px"><button id="copy" class="ghost">Copy table</button><button id="copy-json" class="ghost">Copy JSON</button></div>
     <details style="margin-top:12px"><summary>JSON (same numbers, for scripts)</summary><pre id="json"></pre></details>
@@ -63,7 +64,7 @@ const SAMPLE = 'docs/evidence/coaster/coaster-2.4.1-sparse0.gcode.gz';
 let result = null;
 
 const ready = (async () => {
-  const [py, src] = await Promise.all([loadPyodide(), fetch('purge_ledger.py').then((r) => r.text())]);
+  const [py, src] = await Promise.all([loadPyodide(), fetch('purge_ledger.py', { cache: 'no-cache' }).then((r) => r.text())]);
   py.FS.writeFile('purge_ledger.py', src);  // imported, not run: keeps the CLI's __main__ block out
   py.runPython('import json, purge_ledger as pl');
   $('#status').textContent = 'Ready.';
@@ -78,6 +79,7 @@ async function run(blob, name) {
     // the file goes to Pyodide's disk and is read line by line: a 216 MB print held as a list of lines took 1.4 GB in CPython
     py.FS.writeFile('/in.gcode', new Uint8Array(await blob.arrayBuffer()));
     result = JSON.parse(py.runPython('res = pl.analyze(pl.read_lines("/in.gcode")); json.dumps([pl.report(res), res])'));
+    $('#warn').textContent = result[0].split('\n').filter((l) => l.startsWith('WARNING')).join(' ');  // the table scrolls sideways, a warning must not
     $('#table').textContent = result[0]; $('#json').textContent = JSON.stringify(result[1], null, 1);
     $('#out').hidden = false; $('#status').textContent = 'Ready.';
     document.body.dataset.ledger = String(result[1].tool_changes);  // test hook: tool changes of the last file

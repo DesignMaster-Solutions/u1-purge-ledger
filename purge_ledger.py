@@ -20,6 +20,7 @@ import sys
 
 E_RE = re.compile(r"\bE(-?\d*\.?\d+)")
 XY_RE = re.compile(r"\b([XY])(-?\d*\.?\d+)")
+Z_RE = re.compile(r"\bZ(-?\d*\.?\d+)")
 HDR_RE = re.compile(r"^; ([a-z_]+)(?: =|:) (.*)$")
 
 
@@ -94,6 +95,10 @@ def analyze(lines):
     # changes keep the tower level. Split so the report says which of the two the upkeep is.
     lead_mm, min_change = 0.0, min(change_layers, default=math.inf)
     bbox = [math.inf, math.inf, -math.inf, -math.inf]
+    # ;Z: is the part's layer. With no sparse layers the tower is laid lower than that, so the nozzle height
+    # comes from the moves themselves (forum 44225: a U1 crashed going down to a tower left below the part).
+    nozzle_z = part_top = 0.0
+    drop = (0.0, None, None)  # how far below the part's top the tower is extruded, nozzle Z, part top Z
     for ln in lines:
         s = ln.strip()
         if s.startswith(";"):
@@ -132,6 +137,8 @@ def analyze(lines):
             if cur: cur["to"] = new
             continue
         if w not in ("G1", "G0", "G2", "G3"): continue  # arc-fitted files extrude on G2/G3 too (hanwg666, forum 44126/12)
+        mz = Z_RE.search(code)
+        if mz: nozzle_z = float(mz.group(1))
         m = E_RE.search(code)
         de = 0.0
         if m:
@@ -148,6 +155,7 @@ def analyze(lines):
             chute_mm += de
             if cur: cur["mm"] += de
         elif in_tower:
+            if round(part_top - nozzle_z, 3) > drop[0]: drop = (round(part_top - nozzle_z, 3), nozzle_z, part_top)
             for ax, v in XY_RE.findall(code):
                 v = float(v); i = 0 if ax == "X" else 1
                 bbox[i] = min(bbox[i], v); bbox[i + 2] = max(bbox[i + 2], v)
@@ -158,6 +166,7 @@ def analyze(lines):
                 if change_layers and z < min_change: lead_mm += de
         else:
             object_mm += de
+            if print_started: part_top = max(part_top, nozzle_z)
             if last: last["printed"] = last.get("printed", 0.0) + de
 
     def mm3(mm): return mm * area
@@ -205,6 +214,10 @@ def analyze(lines):
         "first_layer_z": None if first_layer_z is None else round(first_layer_z, 2),
         "first_tower_z": None if first_tower_z is None else round(first_tower_z, 2),
         "first_tower_layer_missing": first_tower_missing,
+        # over 1 mm, same limit as u1-dryrun tools/tower_below_print.py
+        "tower_drop_mm": round(drop[0], 2) if drop[0] > 1 else 0.0,
+        "tower_drop_nozzle_z": round(drop[1], 2) if drop[0] > 1 else None,
+        "tower_drop_part_top_z": round(drop[2], 2) if drop[0] > 1 else None,
         "slicer_total_g": slicer_total_g,
     }
 
@@ -249,8 +262,12 @@ def report(r):
                    f"  [wipe_tower_no_sparse_layers = {r['no_sparse_layers_setting']}]")
     if r.get("first_tower_layer_missing"):
         out.append(f"first tower layer is not in this file: the part starts at Z{r['first_layer_z']:.2f} "
-                   f"and the tower starts at Z{r['first_tower_z']:.2f} "
+                   f"and the first tower block comes at the part's Z{r['first_tower_z']:.2f} "
                    f"(wipe_tower_no_sparse_layers = 1). The tower is not printed with first-layer speed and temperature.")
+    if r.get("tower_drop_mm"):
+        out.append(f"WARNING: the nozzle goes down to Z{r['tower_drop_nozzle_z']:.2f} to print the tower while the part is already up to "
+                   f"Z{r['tower_drop_part_top_z']:.2f}, {r['tower_drop_mm']:.2f} mm below the part. A U1 owner reported a crash with this setting (forum 44225). "
+                   f"Set wipe_tower_no_sparse_layers = 0 unless you have checked the clearance.")
     if r['sparse_layers']:
         out.append(f"  {r['sparse_before_first_change_layers']} of them before the first change "
                    f"({r['sparse_before_first_change_g']} g, tower built before a second colour is used), "

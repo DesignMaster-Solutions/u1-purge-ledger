@@ -235,3 +235,11 @@ assert "no colour change to charge" not in report(ntp), report(ntp)
 assert abs(nt0["object_total_g"] + nt0["chute_total_g"] - nt0["slicer_total_g"]) < 0.03, nt0
 assert abs(ntp["object_total_g"] + ntp["chute_total_g"] - ntp["slicer_total_g"]) < 0.03, ntp
 print("ok real coaster no-tower", nt0["tool_changes"], "chute", ntp["chute_total_g"], "g")
+
+# With the key at 1 the sliced file lays the tower on the bed (nozzle Z0.20) while the part is already
+# at Z5.25: the report must give the nozzle height, not the part's layer height, and say how far down it goes.
+assert (k1["tower_drop_mm"], k1["tower_drop_nozzle_z"], k1["tower_drop_part_top_z"]) == (5.05, 0.2, 5.25), k1
+assert "nozzle goes down to Z0.20" in report(k1) and "the tower starts at Z5.25" not in report(k1), report(k1)
+assert "5.05 mm below the part" in report(k1), report(k1)
+assert k0["tower_drop_mm"] == 0.0 and "below the part" not in report(k0), report(k0)
+print("ok nozzle height of the tower")

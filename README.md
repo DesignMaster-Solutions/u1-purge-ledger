@@ -56,8 +56,9 @@ Two things the slicer's own summary does not show:
    Settings copied from single-nozzle multi-material printers (big flush multipliers, wide towers) buy nothing here.
 2. **Almost half of the tower is printed on layers with no change.** 1.0 g of the 2.27 g tower is upkeep on the 20
    layers where no tool change happens (the first 4 mm of this print, before the second colour starts).
-   `wipe_tower_no_sparse_layers = 1` drops exactly that, at the price of a tower that is not flat on top; the
-   0.18 g of tower walls on the layers that do change stay.
+   `wipe_tower_no_sparse_layers = 1` drops exactly that; the 0.18 g of tower walls on the layers that do change
+   stay. The price is that the nozzle goes down beside a part that is already tall, and a U1 owner reported a crash
+   with it: see [the risk](#what-that-setting-costs-the-nozzle-goes-down-beside-the-part) before you flip it.
 
 **The opposite case, from a file a U1 owner printed.** @Mr.Borispol's own G-code of the 4-colour Bunny
 (`Bunny (1)_PLA_22h38m.gcode`, Snapmaker Orca 2.4.1, 31 Oct 2026, posted in forum topic 43745/12) gives:
@@ -182,10 +183,23 @@ is the number to look at before deciding to flip the key. The totals match the s
 cut is also 125 s of motion (16%), and the one scar the Dry Run reports (the final tool change at Z6.05, the Orca
 2.4.1 regression) is in both files: the setting does not touch the layers that change.
 
-On the `= 1` file the tower's first line is not on the first layer. The part starts at Z0.25 and the first
-`WIPE_TOWER_START` is at Z5.25, the logo. The same gap is in a 38 mm block sliced with Snapmaker Orca 2.4.2
+### What that setting costs: the nozzle goes down beside the part
+
+On the `= 1` file the first tower block comes when the part is at Z5.25, the logo, but it is not printed there. The
+tower has no layers under it, so the slicer sends the nozzle down to Z0.20 to print it on the bed, 5.05 mm below the
+top of the part. On the 38 mm block below, it goes down to Z0.20 with the part at Z37.85: 37.65 mm. On
+[forum 44225](https://forum.snapmaker.com/t/44225) a U1 owner with "No sparse layers" on found the head stopped behind
+the print, almost at bed height, and it crashed when the job was resumed; they saw no damage. Since 21 Dec 2026 the
+ledger reads the nozzle height from the moves and prints a warning with both heights. It does not check whether the
+head clears your part: that depends on where the tower sits. If you have not checked it, keep the key at 0.
+
+I ran it against the separate `tower_below_print.py` of U1 Dry Run on 30 real and sliced files: the same 4 files
+warn in both, with the same millimetres, and the other 26 stay quiet in both.
+
+The first tower layer is also missing from the file. The part starts at Z0.25 and the first
+`WIPE_TOWER_START` comes at the part's Z5.25. The same gap is in a 38 mm block sliced with Snapmaker Orca 2.4.2
 and the key on ([u1-dryrun examples](https://github.com/DesignMaster-Solutions/u1-dryrun/blob/main/examples/no-sparse-layers-orca-2.4.2.gcode.gz)):
-the part starts at Z0.25 and the tower starts at Z38.05. The report says `first tower layer is not in this file`
+the part starts at Z0.25 and the first tower block comes at the part's Z38.05. The report says `first tower layer is not in this file`
 in both. A file that still prints the tower on layer 1 does not get that line, including the coaster with the
 key at 0. This is the case bead86 described on [forum 44515](https://forum.snapmaker.com/t/44515). The open
 pull request [Snapmaker/OrcaSlicer#1324](https://github.com/Snapmaker/OrcaSlicer/pull/1324) is the proposed
@@ -235,6 +249,6 @@ The tower is 1483.8 mm3 in all three (20 changes, walls 506.9 mm3). The 0.3.0 ou
 
 ## Status
 
-Phase 2 project for the Snapmaker Innovation Fund, submitted as [forum topic 44126](https://forum.snapmaker.com/t/44126) on 2026-11-08; updates go in one comment there. Since 5 Dec 2026 the report says when `wipe_tower_no_sparse_layers = 1` left the tower's first layer out of the file (part at Z0.25, tower at Z5.25 on the coaster and at Z38.05 on the 38 mm block). Since 11 Dec 2026 the README records the tower mm3 on the three arc-fit files above. Since 12 Dec 2026 G2/G3 arcs with E count as extrusion. Since 19 Dec 2026 a file with the prime tower off still reports its colour changes, and a `; NO_TOWER_PURGE` window is charged as chute filament.
+Phase 2 project for the Snapmaker Innovation Fund, submitted as [forum topic 44126](https://forum.snapmaker.com/t/44126) on 2026-11-08; updates go in one comment there. Since 5 Dec 2026 the report says when `wipe_tower_no_sparse_layers = 1` left the tower's first layer out of the file (first tower block at the part's Z5.25 on the coaster and Z38.05 on the 38 mm block). Since 11 Dec 2026 the README records the tower mm3 on the three arc-fit files above. Since 12 Dec 2026 G2/G3 arcs with E count as extrusion. Since 19 Dec 2026 a file with the prime tower off still reports its colour changes, and a `; NO_TOWER_PURGE` window is charged as chute filament. Since 21 Dec 2026 it warns when the nozzle goes down beside a taller part to print the tower.
 
 Unofficial, not affiliated with Snapmaker. GPL-3.0, same as the firmware it reads for.

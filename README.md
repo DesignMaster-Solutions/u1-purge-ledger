@@ -1,5 +1,7 @@
 # U1 Purge Ledger
 
+**Community voting is open until 3 January 2027, 23:59 UTC.** If this tool is useful to you, you can vote for it (card #44126) in the [Hardware Sponsorship gallery](https://app.easypromosapp.com/gallery/3056330/428320). One ballot per person, 3 different projects, email confirmation required.
+
 [![ci](https://github.com/DesignMaster-Solutions/u1-purge-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/DesignMaster-Solutions/u1-purge-ledger/actions/workflows/ci.yml) `tests/test_ledger.py` on every push, Python 3.10/3.12/3.13
 
 What each colour change really costs on a Snapmaker U1, read from the sliced G-code. No printer needed.
